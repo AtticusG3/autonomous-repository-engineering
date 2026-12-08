@@ -8,7 +8,7 @@ Before merge, verify together against the current exact head SHA:
 - No unresolved Critical or High findings remain.
 - Every mandatory CI/check result is successful for this SHA. Pending, skipped unexpectedly, missing, stale, or infrastructure-ambiguous checks are not success.
 - Required human/maintainer approvals and repository protection are satisfied. Even when posting is configured, an approval posted by the agent, its subagents, or any account it controls never satisfies a required human/maintainer approval gate. Do not weaken or bypass protection.
-- The change request diff and acceptance criteria match the reviewed version; no concurrent changes invalidated evidence, and no execution-state file is staged or committed.
+- The change request diff and acceptance criteria match the reviewed version; no concurrent changes invalidated evidence, and no execution-state file is staged or committed. When the host can run Python scripts, prefer `scripts/check_head_matches.py`, `scripts/check_clean_worktree.py`, and `scripts/check_state_not_staged.py` to produce deterministic evidence.
 
 Use the host's normal merge operation (or merge queue/train where configured) with an expected-head-SHA precondition where supported. For merge queues/trains or squash/rebase merges, the reviewed head SHA gates entry to the merge or queue, while the landed integration commit's checks serve as post-merge evidence; a queue ejection or conflict resets to TEST (and REVIEW if code changed). If the head moves before merge, stop, refresh evidence, and repeat affected gates. If protection state cannot be observed or enforced, do not merge. If merge is unavailable, leave a reviewable change request and report the blocker.
 
