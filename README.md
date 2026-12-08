@@ -32,17 +32,18 @@ New-Item -ItemType Directory -Force -Path .agents\skills | Out-Null
 Copy-Item -Recurse -Force autonomous-repository-engineering\skills\autonomous-repository-engineering .agents\skills\
 ```
 
-> **Windows note:** If cloning into a deep directory path, pass `-c core.longpaths=true` to `git clone` to avoid Windows path-length errors.
+> **Windows note:** If cloning into a deep directory path, pass `-c core.longpaths=true` to `git clone`, and prefer a short root path (for example `C:\src\`) because Windows `MAX_PATH` limits can also prevent Python from opening scripts inside deeply nested paths.
 
 ### Install as a Claude Code plugin
 
-This repository includes `.claude-plugin/plugin.json` so Claude Code can install it directly as a plugin and auto-discover `skills/autonomous-repository-engineering/`:
+This repository includes `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json` so Claude Code can add it as a marketplace and install the skill along with its optional read-only reviewer subagents (`independent-reviewer`, `security-reviewer`, `ci-diagnoser`):
 
-```sh
-claude plugin install https://github.com/AtticusG3/autonomous-repository-engineering.git
+```text
+/plugin marketplace add AtticusG3/autonomous-repository-engineering
+/plugin install autonomous-repository-engineering@autonomous-repository-engineering
 ```
 
-Optional read-only Claude Code subagent adapters (`independent-reviewer`, `security-reviewer`, `ci-diagnoser`) are provided under `adapters/claude-code/agents/` if you want to wire them into `.claude/agents/`. The core skill never depends on these adapters.
+The core skill never depends on these adapters; they are optional convenience agents for Claude Code hosts.
 
 ## Invoke
 
