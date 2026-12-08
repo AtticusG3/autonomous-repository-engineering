@@ -85,7 +85,9 @@ class SkillTests(unittest.TestCase):
         core_files = [SKILL_ROOT / "SKILL.md", *(SKILL_ROOT / "references").glob("*.md")]
         for path in core_files:
             text = path.read_text(encoding="utf-8").lower()
-            self.assertNotRegex(text, r"\b(?:github|gitea|gitlab)\b", path.name)
+            # Allow the standard instruction file path in discovery.md without relaxing host checks.
+            text_without_instr_path = text.replace(".github/copilot-instructions.md", "")
+            self.assertNotRegex(text_without_instr_path, r"\b(?:github|gitea|gitlab)\b", path.name)
             self.assertNotRegex(text, r"\bmain\b", path.name)
 
     def test_host_references_exist(self):
