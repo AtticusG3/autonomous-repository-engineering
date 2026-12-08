@@ -10,6 +10,29 @@ import sys
 from pathlib import Path
 
 
+def parse_porcelain_z(raw: str) -> tuple[list[str], list[str]]:
+    untracked: list[str] = []
+    modified_or_staged: list[str] = []
+    tokens = raw.split("\0")
+    i = 0
+    while i < len(tokens):
+        entry = tokens[i]
+        i += 1
+        if not entry:
+            continue
+        status = entry[:2]
+        path = entry[3:]
+        if status == "??":
+            untracked.append(path)
+        elif "R" in status or "C" in status:
+            orig_path = tokens[i] if i < len(tokens) else ""
+            i += 1
+            modified_or_staged.append(f"{orig_path} -> {path}" if orig_path else path)
+        else:
+            modified_or_staged.append(path)
+    return untracked, modified_or_staged
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Verify the git worktree has no untracked, modified, or staged files."
@@ -23,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
 
     repo_dir = Path(args.repo).resolve()
     res = subprocess.run(
-        ["git", "status", "--porcelain=v1"],
+        ["git", "status", "--porcelain=v1", "-z"],
         cwd=str(repo_dir),
         capture_output=True,
         text=True,
@@ -33,10 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "error": "not a git repository", "detail": res.stderr.strip()}))
         return 2
 
-    entries = [line for line in res.stdout.splitlines() if line.strip()]
-    untracked = [line[3:] for line in entries if line.startswith("?? ")]
-    modified_or_staged = [line[3:] for line in entries if not line.startswith("?? ")]
-    ok = len(entries) == 0
+    untracked, modified_or_staged = parse_porcelain_z(res.stdout)
+    ok = not untracked and not modified_or_staged
     print(
         json.dumps(
             {

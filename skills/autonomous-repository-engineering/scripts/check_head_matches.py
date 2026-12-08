@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
-"""Read-only check: fail if a git ref's head SHA does not match the expected reviewed SHA."""
+"""Read-only check: fail if a git ref's head SHA does not match the expected reviewed SHA.
+
+Without --remote, this checks the local ref only (a local sanity check).
+Pass --remote <remote>/<branch> to fetch the live remote branch first.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Verify a git ref's exact head SHA matches the expected reviewed SHA."
     )
-    parser.add_argument("expected_sha", help="Expected full 40-character commit SHA")
-    parser.add_argument("ref", nargs="?", default="HEAD", help="Git ref to inspect (default: HEAD)")
+    parser.add_argument("expected_sha", help="Expected full 40-character hex commit SHA")
+    parser.add_argument("ref", nargs="?", default="HEAD", help="Local git ref to inspect (default: HEAD)")
+    parser.add_argument(
+        "--remote",
+        default=None,
+        help="Optional <remote>/<branch> to fetch and compare against the live remote head",
+    )
     parser.add_argument(
         "--repo",
         default=".",
@@ -23,9 +35,59 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    expected_sha = args.expected_sha.strip().lower()
+    if not FULL_SHA_RE.fullmatch(expected_sha):
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "expected_sha": expected_sha,
+                    "error": "expected a full 40-hex SHA",
+                }
+            )
+        )
+        return 2
+
     repo_dir = Path(args.repo).resolve()
+    target_ref = args.ref
+
+    if args.remote:
+        if "/" not in args.remote:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "remote": args.remote,
+                        "error": "expected --remote in <remote>/<branch> format",
+                    }
+                )
+            )
+            return 2
+        remote_name, remote_branch = args.remote.split("/", 1)
+        fetch = subprocess.run(
+            ["git", "fetch", "--quiet", remote_name, remote_branch],
+            cwd=str(repo_dir),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if fetch.returncode != 0:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "remote": args.remote,
+                        "expected_sha": expected_sha,
+                        "error": "failed to fetch remote branch",
+                        "detail": fetch.stderr.strip(),
+                    }
+                )
+            )
+            return 2
+        target_ref = "FETCH_HEAD"
+
     res = subprocess.run(
-        ["git", "rev-parse", "--verify", f"{args.ref}^{{commit}}"],
+        ["git", "rev-parse", "--verify", f"{target_ref}^{{commit}}"],
         cwd=str(repo_dir),
         capture_output=True,
         text=True,
@@ -36,8 +98,8 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(
                 {
                     "ok": False,
-                    "ref": args.ref,
-                    "expected_sha": args.expected_sha,
+                    "ref": args.remote or args.ref,
+                    "expected_sha": expected_sha,
                     "error": "unable to resolve ref",
                     "detail": res.stderr.strip(),
                 }
@@ -46,13 +108,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     actual_sha = res.stdout.strip().lower()
-    expected_sha = args.expected_sha.strip().lower()
     ok = actual_sha == expected_sha
     print(
         json.dumps(
             {
                 "ok": ok,
-                "ref": args.ref,
+                "ref": args.remote or args.ref,
+                "scope": "remote" if args.remote else "local",
                 "expected_sha": expected_sha,
                 "actual_sha": actual_sha,
             }

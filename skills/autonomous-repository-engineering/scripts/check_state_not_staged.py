@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only check: fail if an execution-state file is tracked, staged, or in the branch diff."""
+"""Read-only check: fail if an execution-state file is tracked, staged, unignored inside the repo, or present in branch history."""
 
 from __future__ import annotations
 
@@ -22,13 +22,13 @@ def run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Verify an execution-state file is not tracked, staged, or in the branch diff."
+        description="Verify an execution-state file is outside the repo or git-ignored, and not tracked, staged, or in branch history."
     )
     parser.add_argument("state_path", help="Path to the execution-state file")
     parser.add_argument(
         "--base",
         default=None,
-        help="Optional base ref to check branch diff (<base>...HEAD)",
+        help="Base ref to check branch commit history (<base>..HEAD)",
     )
     parser.add_argument(
         "--repo",
@@ -59,9 +59,10 @@ def main(argv: list[str] | None = None) -> int:
                     "ok": True,
                     "state_path": str(state_abs),
                     "outside_repo": True,
+                    "ignored": True,
                     "tracked": False,
                     "staged": False,
-                    "in_branch_diff": False,
+                    "in_branch_history": False,
                 }
             )
         )
@@ -70,33 +71,35 @@ def main(argv: list[str] | None = None) -> int:
     tracked = run_git(["ls-files", "--error-unmatch", "--", rel_path], repo_root).returncode == 0
     staged_out = run_git(["diff", "--cached", "--name-only", "--", rel_path], repo_root).stdout.strip()
     staged = bool(staged_out)
+    ignored = run_git(["check-ignore", "-q", "--", rel_path], repo_root).returncode == 0
 
-    in_branch_diff = False
+    in_branch_history = False
     if args.base:
-        diff_res = run_git(["diff", "--name-only", f"{args.base}...HEAD", "--", rel_path], repo_root)
-        if diff_res.returncode != 0:
+        log_res = run_git(["log", "--format=%H", f"{args.base}..HEAD", "--", rel_path], repo_root)
+        if log_res.returncode != 0:
             print(
                 json.dumps(
                     {
                         "ok": False,
-                        "error": f"failed to diff against base {args.base}",
-                        "detail": diff_res.stderr.strip(),
+                        "error": f"failed to inspect branch history against base {args.base}",
+                        "detail": log_res.stderr.strip(),
                     }
                 )
             )
             return 2
-        in_branch_diff = bool(diff_res.stdout.strip())
+        in_branch_history = bool(log_res.stdout.strip())
 
-    ok = not (tracked or staged or in_branch_diff)
+    ok = ignored and not (tracked or staged or in_branch_history)
     print(
         json.dumps(
             {
                 "ok": ok,
                 "state_path": rel_path,
                 "outside_repo": False,
+                "ignored": ignored,
                 "tracked": tracked,
                 "staged": staged,
-                "in_branch_diff": in_branch_diff,
+                "in_branch_history": in_branch_history,
             }
         )
     )
