@@ -3,7 +3,7 @@
 Updated at (UTC):
 Repository and tracker snapshot references:
 Configured goal/batch boundary:
-Counts: discovered / completed / deferred / blocked / excluded / open / unknown
+Counts: discovered / completed / deferred / blocked / excluded / still open / unknown
 
 ## Item record (repeat per item)
 
@@ -18,7 +18,7 @@ Counts: discovered / completed / deferred / blocked / excluded / open / unknown
 - Independent reviewer identity/context and reviewed SHA:
 - Security reviewer/context and reviewed SHA (if required):
 - Findings by severity, remediation rounds, unresolved risks:
-- PR URL and target ref:
+- Change request (PR/MR) URL and target ref:
 - Merge commit/ref and timestamp:
 - Post-merge checks and tracker completion evidence:
 - Blockers, retries consumed, next safe action:

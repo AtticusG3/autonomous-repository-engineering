@@ -12,7 +12,7 @@ Complete and persist before execution. Values marked **required** must be discov
 - Independent reviewer capability and how fresh context is ensured:
 - Security-review conditions and required human approvals:
 - Safe claim/coordination and isolated-worktree strategy:
-- Durable execution-state location and access controls:
+- Durable execution-state location (outside the working tree or git-ignored) and access controls:
 - Required branch protection and merge policy evidence:
 
 ## Discover or clarify
@@ -20,7 +20,7 @@ Complete and persist before execution. Values marked **required** must be discov
 - Integration branch/ref:
 - Tracker status, labels, priorities, dependencies, and exclusions:
 - Build, test, lint, security, and health commands:
-- PR conventions, changelog policy, and merge method:
+- Change request (PR/MR) conventions, changelog policy, and merge method/queue:
 - Infrastructure failure diagnosis and escalation path:
 
 ## Optional, bounded

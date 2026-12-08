@@ -2,14 +2,16 @@
 
 Before merge, verify together against the current exact head SHA:
 
-- The PR targets the discovered protected integration branch and follows the repository's merge convention.
+- The change request (PR/MR) targets the discovered protected integration branch and follows the repository's merge convention.
 - Required independent approval is valid for this SHA and not stale or dismissed.
 - Security review is present when configured or required by change risk.
 - No unresolved Critical or High findings remain.
 - Every mandatory CI/check result is successful for this SHA. Pending, skipped unexpectedly, missing, stale, or infrastructure-ambiguous checks are not success.
-- Required human approvals and repository protection are satisfied. Do not weaken or bypass them.
-- The PR diff and acceptance criteria match the reviewed version; no concurrent changes invalidated evidence.
+- Required human/maintainer approvals and repository protection are satisfied. Approvals produced by the agent, its subagents, or any account it controls never count toward required human/maintainer approvals. Do not weaken or bypass protection.
+- The change request diff and acceptance criteria match the reviewed version; no concurrent changes invalidated evidence, and no execution-state file is staged or committed.
 
-Use the host's normal merge operation with an expected-head-SHA precondition where supported. If the head moves, stop, refresh evidence, and repeat affected gates. If protection state cannot be observed or enforced, do not merge. If merge is unavailable, leave a reviewable PR and report the blocker.
+Use the host's normal merge operation (or merge queue/train where configured) with an expected-head-SHA precondition where supported. For merge queues/trains or squash/rebase merges, the reviewed head SHA gates entry to the merge or queue, while the landed integration commit's checks serve as post-merge evidence; a queue ejection or conflict resets to TEST (and REVIEW if code changed). If the head moves before merge, stop, refresh evidence, and repeat affected gates. If protection state cannot be observed or enforced, do not merge. If merge is unavailable, leave a reviewable change request and report the blocker.
 
-After merge, confirm the resulting commit/ref and required post-merge checks. Run configured health checks and verify tracker completion. A merge API response alone is not post-merge verification.
+After merge, confirm the landed commit/ref and required post-merge checks. Run configured health checks and verify tracker completion. Use non-closing tracker references (or reopen if auto-closed at merge) when post-merge verification is a completion criterion. A merge API response alone is not post-merge verification.
+
+If post-merge verification fails, halt the batch immediately, record full failure evidence, and do not start new items from a broken integration branch. Propose (do not perform unless separately and explicitly authorized) a revert change request through the same review and CI gates.

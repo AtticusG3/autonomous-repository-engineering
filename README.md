@@ -8,13 +8,29 @@ The skill supplies engineering policy. Your compatible coding-agent host supplie
 
 ## Install
 
-Copy this directory into the agent's configured skills directory, keeping `SKILL.md`, `references/`, and `templates/` together. For Codex, a typical repository-local location is `.agents/skills/autonomous-repository-engineering/`; for other Agent Skills-compatible hosts, use their documented skill discovery path. Restart or refresh the host if required.
+Copy this directory into your agent's configured skills directory, keeping `SKILL.md`, `references/`, and `templates/` together:
+
+- **Codex / generic Agent Skills hosts:** `.agents/skills/autonomous-repository-engineering/`
+- **Claude Code:** `.claude/skills/autonomous-repository-engineering/` (project) or `~/.claude/skills/autonomous-repository-engineering/` (user)
+- **Other compatible hosts:** use the host's documented skill discovery path and restart or refresh if required.
+
+POSIX (`sh` / `bash` / `zsh`):
 
 ```sh
 git clone https://github.com/AtticusG3/autonomous-repository-engineering.git
 mkdir -p .agents/skills/autonomous-repository-engineering
 cp -R autonomous-repository-engineering/SKILL.md autonomous-repository-engineering/references autonomous-repository-engineering/templates .agents/skills/autonomous-repository-engineering/
 ```
+
+Windows PowerShell:
+
+```powershell
+git clone -c core.longpaths=true https://github.com/AtticusG3/autonomous-repository-engineering.git
+New-Item -ItemType Directory -Force -Path .agents\skills\autonomous-repository-engineering | Out-Null
+Copy-Item -Recurse -Force autonomous-repository-engineering\SKILL.md, autonomous-repository-engineering\references, autonomous-repository-engineering\templates .agents\skills\autonomous-repository-engineering\
+```
+
+> **Windows note:** If cloning into a deep directory path, pass `-c core.longpaths=true` to `git clone` to avoid Windows path-length errors.
 
 ## Invoke
 
@@ -45,6 +61,8 @@ Requires Python 3.10+ and no third-party packages:
 ```sh
 python -m unittest discover -s tests -v
 ```
+
+The test suite performs structural and policy-lint validation (frontmatter, link resolution, portability, and owning-file invariants). The files under `tests/fixtures/` document intended behavior for key scenarios and serve as scenario specifications rather than an automated agent execution harness.
 
 ## Contribute
 
