@@ -6,4 +6,4 @@ Do not print, copy into artifacts, or commit secrets. Avoid broad environment du
 
 Never bypass branch protection, mandatory CI, human approvals, or review. Do not force-push, rewrite shared history, delete branches/data, change permissions, or disable protections without separate explicit authorization. Do not create paid resources.
 
-Security-sensitive changes require an adversarial review by a fresh context when available. Any unresolved Critical or High finding blocks merge. If severity or product/security intent is uncertain, stop and ask the user. Never broaden permissions to overcome a missing tool.
+Security-sensitive changes require an adversarial review by a fresh context when available, using the security variant in [reviewer brief](reviewer-brief.md). Any unresolved Critical or High finding blocks merge. If severity or product/security intent is uncertain, stop and ask the user. Never broaden permissions to overcome a missing tool.
