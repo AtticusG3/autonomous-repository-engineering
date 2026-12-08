@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.0 - 2026-12-09
+
+### Breaking changes
+- **Standard skill directory layout:** Moved `SKILL.md`, `references/`, and `templates/` into `skills/autonomous-repository-engineering/`. Update manual install commands to copy the single `skills/autonomous-repository-engineering` folder.
+
+### Added
+- `.claude-plugin/plugin.json` manifest for Claude Code plugin installation and skill auto-discovery.
+- Host-neutral `references/reviewer-brief.md` (with adversarial security variant) and optional read-only Claude Code subagent adapters under `adapters/claude-code/agents/` (`independent-reviewer`, `security-reviewer`, `ci-diagnoser`).
+- On-demand host references under `references/hosts/` (`github.md`, `gitlab.md`, `gitea.md`) loaded only after host discovery.
+- `references/failure-diagnosis.md` for classifying code, environment, and infrastructure failures and bounding retries.
+- Deterministic, read-only Python 3.10+ git check scripts under `skills/autonomous-repository-engineering/scripts/` (`check_state_not_staged.py`, `check_head_matches.py`, `check_clean_worktree.py`) with temporary-repo unit tests in `tests/test_scripts.py`.
+- GitHub Actions CI workflow (`.github/workflows/validate.yml`) running unit tests on Ubuntu and Windows across Python 3.10 and 3.12.
+
+### Changed
+- Closed F2 approval wording gap unconditionally across `SKILL.md`, `references/independent-review.md`, and `references/merge-policy.md`: even when posting is configured, agent/subagent approvals never satisfy required human/maintainer approval gates.
+- Updated `references/discovery.md` to explicitly name repository instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `CONTRIBUTING.md`) as non-overriding guidance.
+- Clarified in `README.md` and this changelog that `tests/fixtures/` are scenario specifications documenting intended behavior (correcting the earlier `1.0.0` "validation fixtures" phrasing without altering the released `1.0.0` entry).
+
 ## 1.1.0 - 2026-12-09
 
 - Add explicit post-merge verification failure path (halt batch, record evidence, propose revert through normal gates).
@@ -12,4 +30,4 @@
 
 ## 1.0.0 - 2026-12-09
 
-- Initial portable backlog engineering lifecycle, security policy, durable state, and scenario specifications.
+- Initial portable backlog engineering lifecycle, security policy, durable state, and validation fixtures.
