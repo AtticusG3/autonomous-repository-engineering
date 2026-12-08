@@ -1,0 +1,15 @@
+{
+  "name": "autonomous-repository-engineering",
+  "owner": {
+    "name": "Autonomous Repository Engineering contributors"
+  },
+  "plugins": [
+    {
+      "name": "autonomous-repository-engineering",
+      "source": "./",
+      "description": "Portable Agent Skill for autonomous software backlog engineering with independent review, SHA-pinned merge gates, and durable recovery.",
+      "version": "2.0.0",
+      "license": "MIT"
+    }
+  ]
+}

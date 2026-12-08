@@ -23,6 +23,7 @@ Load this reference **only** after discovery confirms the repository is hosted o
 
 - Gitea auto-closes referenced issues on merge when PR bodies or commit messages contain keywords such as `Closes #123`, `Fixes #123`, or `Resolves #123`.
 - When post-merge verification is a completion criterion, use non-closing references (for example, `Relates to #123`), or reopen the issue if it auto-closed before verification completes.
+- If the issue tracker is separate from the code host (for example, Jira or Linear), apply the tracker's own closing and claim rules from discovery.
 
 ## Expected-head-SHA merge preconditions
 

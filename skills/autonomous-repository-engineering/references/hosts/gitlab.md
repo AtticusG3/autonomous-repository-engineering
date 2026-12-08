@@ -12,7 +12,7 @@ Load this reference **only** after discovery confirms the repository is hosted o
 ## SHA-bound approvals and stale-approval dismissal
 
 - Inspect approval state via `GET /projects/:id/merge_requests/:mr_iid/approvals` (verify exact fields in GitLab's Merge Request Approvals API docs for your GitLab edition/tier).
-- Check whether the project enables "Reset approvals on push" (`reset_approvals_on_push`). Even if disabled on the server, treat any approval recorded before the current head SHA as stale and require re-approval.
+- Require "Reset approvals on push" (`reset_approvals_on_push`, or the equivalent approval rule) to be enabled. Because GitLab's MR approvals API lists approvers without binding each approval to a commit SHA, if `reset_approvals_on_push` is disabled, treat approval freshness as **unverifiable** and stop before merge (approval timestamps versus push events are supporting evidence only, not a reliable gate).
 - Approvals posted by the agent, its subagents, or any account it controls never satisfy required human/maintainer approval gates.
 
 ## Merge trains and squash/rebase behavior
@@ -25,6 +25,7 @@ Load this reference **only** after discovery confirms the repository is hosted o
 
 - GitLab auto-closes issues on merge when the MR description or commit messages contain closing patterns such as `Closes #123`, `Fixes #123`, or `Resolves #123` (configurable per project).
 - When post-merge verification is a completion criterion, use non-closing references (for example, `Relates to #123`), or reopen the issue if it auto-closed before verification completes.
+- If the issue tracker is separate from the code host (for example, Jira or Linear), apply the tracker's own closing and claim rules from discovery.
 
 ## Expected-head-SHA merge preconditions
 
