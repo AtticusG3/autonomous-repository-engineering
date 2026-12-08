@@ -34,7 +34,6 @@ class SkillTests(unittest.TestCase):
         self.assertLessEqual(len(name), 64)
         self.assertRegex(fm, r"(?m)^description: ")
         self.assertRegex(fm, r"(?m)^license: MIT$")
-        self.assertRegex(fm, r'(?m)^  version: "2\.0\.0"$')
         self.assertIn(name, (ROOT / "README.md").read_text(encoding="utf-8"))
 
     def test_frontmatter_is_valid_yaml_subset(self):
@@ -63,13 +62,31 @@ class SkillTests(unittest.TestCase):
         self.assertIn("name", keys)
         self.assertIn("description", keys)
 
-    def test_plugin_manifest(self):
+    def test_plugin_and_marketplace_manifests_and_version_consistency(self):
         manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+
         self.assertEqual(manifest["name"], "autonomous-repository-engineering")
-        self.assertEqual(manifest["version"], "2.0.0")
         self.assertEqual(manifest["license"], "MIT")
         self.assertIn("description", manifest)
         self.assertIn("author", manifest)
+        self.assertEqual(manifest["agents"], "./adapters/claude-code/agents/")
+        self.assertTrue((ROOT / manifest["agents"]).is_dir())
+
+        self.assertEqual(marketplace["name"], "autonomous-repository-engineering")
+        self.assertEqual(marketplace["plugins"][0]["name"], "autonomous-repository-engineering")
+
+        skill_ver_match = re.search(r'(?m)^  version:\s*"([^"]+)"$', self.skill.split("---", 2)[1])
+        changelog_ver_match = re.search(r"(?m)^##\s+([0-9]+\.[0-9]+\.[0-9]+)\b", changelog)
+        self.assertIsNotNone(skill_ver_match)
+        self.assertIsNotNone(changelog_ver_match)
+        skill_ver = skill_ver_match.group(1)
+        changelog_ver = changelog_ver_match.group(1)
+
+        self.assertEqual(skill_ver, manifest["version"])
+        self.assertEqual(skill_ver, marketplace["plugins"][0]["version"])
+        self.assertEqual(skill_ver, changelog_ver)
 
     def test_required_structure_and_reference_links(self):
         for name in ("README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md"):
@@ -142,7 +159,7 @@ class SkillTests(unittest.TestCase):
         self.assertIn("Maximum transient retry count", self.project_config)
         self.assertIn("outside the working tree", self.execution_state.lower())
         self.assertIn("no execution-state file is staged or committed", self.execution_state.lower())
-        self.assertIn("no execution-state file is staged or committed", self.merge_policy.lower())
+        self.assertIn("no execution-state file is staged, committed, or present in branch history", self.merge_policy.lower())
         self.assertIn("On resume", self.execution_state)
         self.assertIn("invalidate", self.execution_state.lower())
 
