@@ -6,5 +6,9 @@
     "name": "Autonomous Repository Engineering contributors"
   },
   "license": "MIT",
-  "agents": "./adapters/claude-code/agents/"
+  "agents": [
+    "./adapters/claude-code/agents/independent-reviewer.md",
+    "./adapters/claude-code/agents/security-reviewer.md",
+    "./adapters/claude-code/agents/ci-diagnoser.md"
+  ]
 }
