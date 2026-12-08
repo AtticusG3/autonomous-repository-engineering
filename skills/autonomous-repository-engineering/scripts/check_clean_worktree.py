@@ -33,7 +33,7 @@ def parse_porcelain_z(raw: str) -> tuple[list[str], list[str]]:
     return untracked, modified_or_staged
 
 
-def main(argv: list[str] | None = None) -> int:
+def run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Verify the git worktree has no untracked, modified, or staged files."
     )
@@ -49,7 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         ["git", "status", "--porcelain=v1", "-z"],
         cwd=str(repo_dir),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="surrogateescape",
         check=False,
     )
     if res.returncode != 0:
@@ -68,6 +69,14 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     return 0 if ok else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        return run(argv)
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
 
 
 if __name__ == "__main__":

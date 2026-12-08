@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only check: fail if a git ref's head SHA does not match the expected reviewed SHA.
+"""Check whether a git ref's head SHA matches the expected reviewed SHA.
 
-Without --remote, this checks the local ref only (a local sanity check).
-Pass --remote <remote>/<branch> to fetch the live remote branch first.
+Without --remote, this is a read-only local sanity check.
+With --remote <remote>/<branch>, this runs `git fetch` (writing FETCH_HEAD/objects
+and requiring network/credentials) to compare against the live remote branch;
+otherwise read-only.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from pathlib import Path
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
-def main(argv: list[str] | None = None) -> int:
+def run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Verify a git ref's exact head SHA matches the expected reviewed SHA."
     )
@@ -68,7 +70,8 @@ def main(argv: list[str] | None = None) -> int:
             ["git", "fetch", "--quiet", remote_name, remote_branch],
             cwd=str(repo_dir),
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="surrogateescape",
             check=False,
         )
         if fetch.returncode != 0:
@@ -90,7 +93,8 @@ def main(argv: list[str] | None = None) -> int:
         ["git", "rev-parse", "--verify", f"{target_ref}^{{commit}}"],
         cwd=str(repo_dir),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="surrogateescape",
         check=False,
     )
     if res.returncode != 0:
@@ -121,6 +125,14 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     return 0 if ok else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        return run(argv)
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
 
 
 if __name__ == "__main__":

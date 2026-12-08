@@ -15,19 +15,28 @@ def run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
         ["git", *args],
         cwd=str(cwd),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="surrogateescape",
         check=False,
     )
 
 
-def main(argv: list[str] | None = None) -> int:
+def is_under(path: Path, parent: Path) -> bool:
+    try:
+        path.relative_to(parent)
+        return True
+    except ValueError:
+        return False
+
+
+def run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Verify an execution-state file is outside the repo or git-ignored, and not tracked, staged, or in branch history."
+        description="Verify an execution-state file is outside the repo, inside .git, or git-ignored, and not tracked, staged, or in branch history."
     )
     parser.add_argument("state_path", help="Path to the execution-state file")
     parser.add_argument(
         "--base",
-        default=None,
+        required=True,
         help="Base ref to check branch commit history (<base>..HEAD)",
     )
     parser.add_argument(
@@ -50,6 +59,32 @@ def main(argv: list[str] | None = None) -> int:
     else:
         state_abs = state_abs.resolve()
 
+    # Check if state_abs is inside the git directory (.git or common git dir).
+    for flag in ("--git-dir", "--git-common-dir"):
+        gd = run_git(["rev-parse", flag], repo_dir)
+        if gd.returncode == 0 and gd.stdout.strip():
+            gd_path = Path(gd.stdout.strip())
+            if not gd_path.is_absolute():
+                gd_path = (repo_dir / gd_path).resolve()
+            else:
+                gd_path = gd_path.resolve()
+            if is_under(state_abs, gd_path):
+                print(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "state_path": str(state_abs),
+                            "outside_repo": False,
+                            "in_git_dir": True,
+                            "ignored": True,
+                            "tracked": False,
+                            "staged": False,
+                            "in_branch_history": False,
+                        }
+                    )
+                )
+                return 0
+
     try:
         rel_path = state_abs.relative_to(repo_root).as_posix()
     except ValueError:
@@ -59,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
                     "ok": True,
                     "state_path": str(state_abs),
                     "outside_repo": True,
+                    "in_git_dir": False,
                     "ignored": True,
                     "tracked": False,
                     "staged": False,
@@ -73,21 +109,19 @@ def main(argv: list[str] | None = None) -> int:
     staged = bool(staged_out)
     ignored = run_git(["check-ignore", "-q", "--", rel_path], repo_root).returncode == 0
 
-    in_branch_history = False
-    if args.base:
-        log_res = run_git(["log", "--format=%H", f"{args.base}..HEAD", "--", rel_path], repo_root)
-        if log_res.returncode != 0:
-            print(
-                json.dumps(
-                    {
-                        "ok": False,
-                        "error": f"failed to inspect branch history against base {args.base}",
-                        "detail": log_res.stderr.strip(),
-                    }
-                )
+    log_res = run_git(["log", "--format=%H", f"{args.base}..HEAD", "--", rel_path], repo_root)
+    if log_res.returncode != 0:
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "error": f"failed to inspect branch history against base {args.base}",
+                    "detail": log_res.stderr.strip(),
+                }
             )
-            return 2
-        in_branch_history = bool(log_res.stdout.strip())
+        )
+        return 2
+    in_branch_history = bool(log_res.stdout.strip())
 
     ok = ignored and not (tracked or staged or in_branch_history)
     print(
@@ -96,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
                 "ok": ok,
                 "state_path": rel_path,
                 "outside_repo": False,
+                "in_git_dir": False,
                 "ignored": ignored,
                 "tracked": tracked,
                 "staged": staged,
@@ -104,6 +139,14 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     return 0 if ok else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        return run(argv)
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
 
 
 if __name__ == "__main__":
