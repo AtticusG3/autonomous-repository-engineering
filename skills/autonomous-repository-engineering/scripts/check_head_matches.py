@@ -50,6 +50,10 @@ def run(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    if args.ref.startswith("-"):
+        print(json.dumps({"ok": False, "error": "invalid ref value; must not start with '-'"}))
+        return 2
+
     repo_dir = Path(args.repo).resolve()
     target_ref = args.ref
 

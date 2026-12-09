@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 - 2026-12-09
+
+### Security
+- Prevent git option injection in `check_state_not_staged.py` (`--base` starting with `-`) and `check_head_matches.py` (positional `ref` starting with `-`), with regression tests asserting no file is created at `--output`.
+
+### Added
+- `disable-model-invocation: true` in `SKILL.md` frontmatter (Claude Code hint ignored by other hosts) so the skill is never auto-loaded without explicit invocation.
+- `references/autonomy.md` covering unattended, multi-repository operation: repository-dependent CI gate detection and strict no-CI local-suite fallback, self-merge when every gate is green, bounded CI wait (default 60 minutes), CLI-free REST API fallbacks with env tokens, fresh-context subagent review (never `fork`), safe item claiming, and default durable state path (`~/.local/state/autonomous-repository-engineering/<host>/<owner>/<repo>/state.md`, mode `600`).
+- REST API equivalents beside `gh`/`glab` commands and environment-token guidance in `references/hosts/github.md`, `gitlab.md`, and `gitea.md`.
+- `Maximum wait for a pending CI run` field and no-CI evidence allowance in `templates/project-config.md`.
+- Policy-lint tests in `tests/test_skill.py` covering `disable-model-invocation: true`, CI-required-when-present, no-CI local-suite + independent-review fallback, self-merge when green, bounded CI wait, no `fork` reviewer, and token handling.
+
 ## 2.0.0 - 2026-12-09
 
 ### Breaking changes

@@ -1,6 +1,6 @@
 # Gitea host reference
 
-Load this reference **only** after discovery confirms the repository is hosted on Gitea.
+Load this reference **only** after discovery confirms the repository is hosted on Gitea (or Forgejo). Authenticate REST calls with `GITEA_TOKEN` (or `FORGEJO_TOKEN`) from the environment (`Authorization: token $GITEA_TOKEN`); never print, log, persist, or commit the token. `tea` is optional — use the REST endpoints below via `curl` or Python stdlib when `tea` is absent.
 
 ## Required checks and exact-SHA status
 

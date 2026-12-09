@@ -4,7 +4,7 @@ A portable Agent Skill for running authorized software backlog work through impl
 
 It addresses the gaps in a simple “process these tickets” prompt: explicit capability checks, repository-specific configuration, dependency-aware selection, isolated changes, independent review, exact-commit evidence, bounded retries, durable recovery, and honest accounting of blocked work.
 
-The skill supplies engineering policy. Your compatible coding-agent host supplies tools and permissions. It does not itself provide a tracker integration, shell, worktree manager, independent reviewer, CI access, or merge permission. It must report unavailable capabilities rather than simulate them.
+The skill supplies engineering policy. Your compatible coding-agent host supplies tools and permissions. It does not itself provide a tracker integration, shell, worktree manager, independent reviewer, CI access, or merge permission. Host CLIs (`gh`, `glab`, `tea`) are optional: plain `git`, a shell, and a host API token in the environment (`GITHUB_TOKEN`/`GH_TOKEN`, `GITLAB_TOKEN`, `GITEA_TOKEN`, `FORGEJO_TOKEN`) are all a host needs to interact with the REST API. It must report unavailable capabilities rather than simulate them.
 
 ## Install
 

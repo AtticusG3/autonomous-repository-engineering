@@ -20,6 +20,7 @@ class SkillTests(unittest.TestCase):
         cls.execution_state = (SKILL_ROOT / "references/execution-state.md").read_text(encoding="utf-8")
         cls.implementation = (SKILL_ROOT / "references/implementation.md").read_text(encoding="utf-8")
         cls.failure_diagnosis = (SKILL_ROOT / "references/failure-diagnosis.md").read_text(encoding="utf-8")
+        cls.autonomy = (SKILL_ROOT / "references/autonomy.md").read_text(encoding="utf-8")
         cls.backlog = (SKILL_ROOT / "references/backlog-management.md").read_text(encoding="utf-8")
         cls.project_config = (SKILL_ROOT / "templates/project-config.md").read_text(encoding="utf-8")
         cls.state_template = (SKILL_ROOT / "templates/execution-state.md").read_text(encoding="utf-8")
@@ -34,6 +35,8 @@ class SkillTests(unittest.TestCase):
         self.assertLessEqual(len(name), 64)
         self.assertRegex(fm, r"(?m)^description: ")
         self.assertRegex(fm, r"(?m)^license: MIT$")
+        # Claude Code hint (ignored by other hosts) to enforce explicit invocation only.
+        self.assertRegex(fm, r"(?m)^disable-model-invocation: true$")
         self.assertIn(name, (ROOT / "README.md").read_text(encoding="utf-8"))
 
     def test_frontmatter_is_valid_yaml_subset(self):
@@ -111,9 +114,19 @@ class SkillTests(unittest.TestCase):
         core_files = [SKILL_ROOT / "SKILL.md", *(SKILL_ROOT / "references").glob("*.md")]
         for path in core_files:
             text = path.read_text(encoding="utf-8").lower()
-            # Allow the standard instruction file path in discovery.md without relaxing host checks.
-            text_without_instr_path = text.replace(".github/copilot-instructions.md", "")
-            self.assertNotRegex(text_without_instr_path, r"\b(?:github|gitea|gitlab)\b", path.name)
+            # Allow standard instruction/CI config paths and env token names without relaxing host checks.
+            cleaned = text.replace(".github/copilot-instructions.md", "")
+            if path.name == "autonomy.md":
+                for token in (
+                    ".github/workflows",
+                    ".gitea/workflows",
+                    ".gitlab-ci.yml",
+                    "github_token",
+                    "gitea_token",
+                    "gitlab_token",
+                ):
+                    cleaned = cleaned.replace(token, "")
+            self.assertNotRegex(cleaned, r"\b(?:github|gitea|gitlab)\b", path.name)
             self.assertNotRegex(text, r"\bmain\b", path.name)
 
     def test_host_references_exist(self):
@@ -199,6 +212,34 @@ class SkillTests(unittest.TestCase):
         self.assertIn("infrastructure failure", self.failure_diagnosis.lower())
         self.assertIn("maximum", self.execution_state.lower())
         self.assertIn("earliest gate", self.execution_state.lower())
+
+    def test_autonomy_policy_invariants(self):
+        autonomy = self.autonomy.lower()
+        skill = self.skill.lower()
+        merge = self.merge_policy.lower()
+        config = self.project_config.lower()
+
+        # CI required when present; no-CI fallback still requires exact-SHA local suite + independent review.
+        self.assertIn("every discovered ci gate is mandatory", autonomy)
+        self.assertIn("only when discovery proves no ci exists", autonomy)
+        self.assertIn("full discovered local test suite passing on the exact candidate head sha in a clean worktree", autonomy)
+        self.assertIn("plus independent review", autonomy)
+        self.assertIn("never edit or disable ci configuration", autonomy)
+        self.assertIn("only when discovery proves no ci exists", merge)
+
+        # Self-merge only when green.
+        self.assertIn("when every gate is green, merge the change yourself", skill)
+        self.assertIn("do not wait for a human or an outside bot unless repository protection requires one", skill)
+
+        # Bounded CI wait.
+        self.assertIn("60 minutes per run; never unlimited", autonomy)
+        self.assertIn("maximum wait for a pending ci run before the item is blocked", config)
+
+        # No fork reviewer.
+        self.assertIn("never use `fork`", autonomy)
+
+        # Token never printed/logged/persisted/committed.
+        self.assertIn("never print, log, persist in state files, or commit any token", autonomy)
 
     def test_scenario_specifications_exist(self):
         fixtures = ROOT / "tests/fixtures"

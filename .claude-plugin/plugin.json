@@ -1,7 +1,7 @@
 {
   "name": "autonomous-repository-engineering",
   "description": "Portable Agent Skill for autonomous software backlog engineering with independent review, SHA-pinned merge gates, and durable recovery.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": {
     "name": "Autonomous Repository Engineering contributors"
   },
