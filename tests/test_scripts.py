@@ -76,6 +76,14 @@ class ScriptTests(unittest.TestCase):
             self.assertEqual(data["scope"], "local")
             self.assertEqual(data["actual_sha"], head)
 
+            # Option-injecting positional ref fails fast with exit 2 and creates no file.
+            out_file = tmp / "injected-head.txt"
+            code, data = run_script("check_head_matches.py", "--", head, f"--output={out_file}", cwd=repo)
+            self.assertEqual(code, 2)
+            self.assertFalse(data["ok"])
+            self.assertIn("must not start with '-'", data["error"])
+            self.assertFalse(out_file.exists())
+
             # Short SHA fails fast with exit 2.
             code, data = run_script("check_head_matches.py", head[:12], cwd=repo)
             self.assertEqual(code, 2)
@@ -124,6 +132,19 @@ class ScriptTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(missing_base.returncode, 2)
+
+            # Option-injecting --base fails fast with exit 2 and creates no file.
+            out_file = tmp / "injected-base.txt"
+            code, data = run_script(
+                "check_state_not_staged.py",
+                "execution-state.md",
+                f"--base=--output={out_file}",
+                cwd=repo,
+            )
+            self.assertEqual(code, 2)
+            self.assertFalse(data["ok"])
+            self.assertIn("must not start with '-'", data["error"])
+            self.assertFalse(out_file.exists())
 
             # Outside repo -> pass
             outside_state = tmp / "execution-state.md"

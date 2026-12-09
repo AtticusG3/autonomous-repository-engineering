@@ -47,6 +47,10 @@ def run(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.base.startswith("-"):
+        print(json.dumps({"ok": False, "error": "invalid --base value; must not start with '-'"}))
+        return 2
+
     repo_dir = Path(args.repo).resolve()
     top = run_git(["rev-parse", "--show-toplevel"], repo_dir)
     if top.returncode != 0:
