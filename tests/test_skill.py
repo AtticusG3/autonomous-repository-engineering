@@ -71,8 +71,12 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(manifest["license"], "MIT")
         self.assertIn("description", manifest)
         self.assertIn("author", manifest)
-        self.assertEqual(manifest["agents"], "./adapters/claude-code/agents/")
-        self.assertTrue((ROOT / manifest["agents"]).is_dir())
+        self.assertIsInstance(manifest["agents"], list)
+        self.assertGreater(len(manifest["agents"]), 0)
+        for agent_path in manifest["agents"]:
+            self.assertIsInstance(agent_path, str)
+            self.assertTrue(agent_path.endswith(".md"), agent_path)
+            self.assertTrue((ROOT / agent_path).is_file(), agent_path)
 
         self.assertEqual(marketplace["name"], "autonomous-repository-engineering")
         self.assertEqual(marketplace["plugins"][0]["name"], "autonomous-repository-engineering")
@@ -96,6 +100,11 @@ class SkillTests(unittest.TestCase):
         self.assertTrue((SKILL_ROOT / "scripts").is_dir())
         for link in re.findall(r"\]\(([^)]+\.md)\)", self.skill):
             self.assertTrue((SKILL_ROOT / link).is_file(), link)
+        for link in re.findall(r"\]\(([^)]+\.md)\)", (ROOT / "README.md").read_text(encoding="utf-8")):
+            self.assertTrue((ROOT / link).is_file(), link)
+        for ref_file in (SKILL_ROOT / "references").glob("*.md"):
+            for link in re.findall(r"\]\(([^)]+\.md)\)", ref_file.read_text(encoding="utf-8")):
+                self.assertTrue((ref_file.parent / link).is_file(), f"{ref_file.name}: {link}")
 
     def test_portable_core_has_no_vendor_or_branch_assumptions(self):
         # Scan SKILL.md and top-level references/*.md, excluding references/hosts/.

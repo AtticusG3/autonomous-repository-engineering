@@ -15,18 +15,21 @@ def git(cwd: Path, *args: str) -> str:
         ["git", *args],
         cwd=str(cwd),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="surrogateescape",
         check=True,
     )
     return res.stdout.strip()
 
 
-def run_script(script_name: str, *args: str, cwd: Path) -> tuple[int, dict]:
+def run_script(script_name: str, *args: str, cwd: Path, python_flags: list[str] | None = None) -> tuple[int, dict]:
+    cmd = [sys.executable, *(python_flags or []), str(SCRIPTS / script_name), *args]
     res = subprocess.run(
-        [sys.executable, str(SCRIPTS / script_name), *args],
+        cmd,
         cwd=str(cwd),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="surrogateescape",
         check=False,
     )
     return res.returncode, json.loads(res.stdout)
@@ -45,21 +48,22 @@ class ScriptTests(unittest.TestCase):
         head = git(repo, "rev-parse", "HEAD")
         return repo, head
 
-    def test_check_clean_worktree_pass_fail_spaces_and_renames(self):
+    def test_check_clean_worktree_pass_fail_spaces_renames_and_non_ascii(self):
         with tempfile.TemporaryDirectory() as td:
             repo, _ = self.make_repo(Path(td))
             code, data = run_script("check_clean_worktree.py", cwd=repo)
             self.assertEqual(code, 0)
             self.assertTrue(data["ok"])
 
-            # Untracked file with spaces should not be raw-quoted.
+            # Untracked file with spaces and non-ASCII filename (tested with -X utf8=0).
             (repo / "file with spaces.txt").write_text("x\n", encoding="utf-8")
-            # Staged rename to a path with spaces.
+            (repo / "Á.txt").write_text("non-ascii\n", encoding="utf-8")
             git(repo, "mv", "README.md", "renamed doc.md")
-            code, data = run_script("check_clean_worktree.py", cwd=repo)
+            code, data = run_script("check_clean_worktree.py", cwd=repo, python_flags=["-X", "utf8=0"])
             self.assertEqual(code, 1)
             self.assertFalse(data["ok"])
             self.assertIn("file with spaces.txt", data["untracked"])
+            self.assertIn("Á.txt", data["untracked"])
             self.assertIn("README.md -> renamed doc.md", data["modified_or_staged"])
 
     def test_check_head_matches_pass_fail_short_sha_and_remote(self):
@@ -93,6 +97,12 @@ class ScriptTests(unittest.TestCase):
             git(other, "commit", "-m", "remote move")
             git(other, "push", "origin", branch)
 
+            # Malformed or option-injecting --remote fails fast with exit 2.
+            for bad_remote in ("/main", "origin/", "origin/--upload-pack=evil"):
+                code, data = run_script("check_head_matches.py", head, "--remote", bad_remote, cwd=repo)
+                self.assertEqual(code, 2, bad_remote)
+                self.assertFalse(data["ok"])
+
             # Local HEAD is stale so --remote catches the move.
             code, data = run_script("check_head_matches.py", head, "--remote", f"origin/{branch}", cwd=repo)
             self.assertEqual(code, 1)
@@ -100,23 +110,41 @@ class ScriptTests(unittest.TestCase):
             self.assertEqual(data["scope"], "remote")
             self.assertNotEqual(data["actual_sha"], head)
 
-    def test_check_state_not_staged_outside_ignored_unignored_and_branch_history(self):
+    def test_check_state_not_staged_outside_gitdir_ignored_unignored_and_branch_history(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             repo, base_sha = self.make_repo(tmp)
 
+            # Omitting --base fails with exit 2 (Finding 3).
+            missing_base = subprocess.run(
+                [sys.executable, str(SCRIPTS / "check_state_not_staged.py"), "execution-state.md"],
+                cwd=str(repo),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(missing_base.returncode, 2)
+
             # Outside repo -> pass
             outside_state = tmp / "execution-state.md"
             outside_state.write_text("state\n", encoding="utf-8")
-            code, data = run_script("check_state_not_staged.py", str(outside_state), cwd=repo)
+            code, data = run_script("check_state_not_staged.py", str(outside_state), "--base", base_sha, cwd=repo)
             self.assertEqual(code, 0)
             self.assertTrue(data["ok"])
             self.assertTrue(data["outside_repo"])
 
+            # Inside .git/ -> pass (Finding 4)
+            gitdir_state = repo / ".git" / "ares-state.md"
+            gitdir_state.write_text("state\n", encoding="utf-8")
+            code, data = run_script("check_state_not_staged.py", ".git/ares-state.md", "--base", base_sha, cwd=repo)
+            self.assertEqual(code, 0)
+            self.assertTrue(data["ok"])
+            self.assertTrue(data["in_git_dir"])
+
             # Untracked, NOT git-ignored inside repo -> fail (N2)
             inside_state = repo / "execution-state.md"
             inside_state.write_text("state\n", encoding="utf-8")
-            code, data = run_script("check_state_not_staged.py", "execution-state.md", cwd=repo)
+            code, data = run_script("check_state_not_staged.py", "execution-state.md", "--base", base_sha, cwd=repo)
             self.assertEqual(code, 1)
             self.assertFalse(data["ok"])
             self.assertFalse(data["ignored"])
@@ -125,7 +153,7 @@ class ScriptTests(unittest.TestCase):
             (repo / ".gitignore").write_text("execution-state.md\n", encoding="utf-8")
             git(repo, "add", ".gitignore")
             git(repo, "commit", "-m", "ignore state")
-            code, data = run_script("check_state_not_staged.py", "execution-state.md", cwd=repo)
+            code, data = run_script("check_state_not_staged.py", "execution-state.md", "--base", base_sha, cwd=repo)
             self.assertEqual(code, 0)
             self.assertTrue(data["ok"])
             self.assertTrue(data["ignored"])
