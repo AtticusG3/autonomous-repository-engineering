@@ -1,12 +1,12 @@
 # GitLab host reference
 
-Load this reference **only** after discovery confirms the repository is hosted on GitLab.
+Load this reference **only** after discovery confirms the repository is hosted on GitLab. Authenticate REST calls with `GITLAB_TOKEN` from the environment (`PRIVATE-TOKEN: $GITLAB_TOKEN`); never print, log, persist, or commit the token. `glab` is optional — use the REST equivalents below via `curl` or Python stdlib when `glab` is absent.
 
 ## Required checks and exact-SHA status
 
 - Inspect the merge request's exact head SHA (`diff_refs.head_sha` or `sha`) and pipeline status:
-  - `glab mr view <mr>` or `GET /projects/:id/merge_requests/:mr_iid`
-  - `GET /projects/:id/repository/commits/:sha/statuses` and `GET /projects/:id/merge_requests/:mr_iid/pipelines`
+  - `glab mr view <mr>` — REST equivalent: `GET /api/v4/projects/:id/merge_requests/:mr_iid`
+  - `GET /api/v4/projects/:id/repository/commits/:sha/statuses` and `GET /api/v4/projects/:id/merge_requests/:mr_iid/pipelines`
 - Confirm the latest pipeline for the exact candidate SHA (or merged-result pipeline if configured) has status `success`. Pending, canceled, skipped, or failed required jobs are not success.
 
 ## SHA-bound approvals and stale-approval dismissal
