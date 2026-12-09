@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -53,11 +54,13 @@ def run(argv: list[str] | None = None) -> int:
         return 2
 
     repo_root = Path(top.stdout.strip()).resolve()
-    state_abs = Path(args.state_path)
-    if not state_abs.is_absolute():
-        state_abs = (repo_dir / state_abs).resolve()
+    raw_state = Path(args.state_path)
+    # Normalize without following the final symlink so a symlink inside the repo
+    # pointing outside cannot bypass containment checks.
+    if raw_state.is_absolute():
+        state_abs = Path(os.path.normpath(str(raw_state)))
     else:
-        state_abs = state_abs.resolve()
+        state_abs = Path(os.path.normpath(str(repo_dir / raw_state)))
 
     # Check if state_abs is inside the git directory (.git or common git dir).
     for flag in ("--git-dir", "--git-common-dir"):

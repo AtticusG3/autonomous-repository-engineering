@@ -97,6 +97,12 @@ class ScriptTests(unittest.TestCase):
             git(other, "commit", "-m", "remote move")
             git(other, "push", "origin", branch)
 
+            # Malformed or option-injecting --remote fails fast with exit 2.
+            for bad_remote in ("/main", "origin/", "origin/--upload-pack=evil"):
+                code, data = run_script("check_head_matches.py", head, "--remote", bad_remote, cwd=repo)
+                self.assertEqual(code, 2, bad_remote)
+                self.assertFalse(data["ok"])
+
             # Local HEAD is stale so --remote catches the move.
             code, data = run_script("check_head_matches.py", head, "--remote", f"origin/{branch}", cwd=repo)
             self.assertEqual(code, 1)

@@ -100,6 +100,11 @@ class SkillTests(unittest.TestCase):
         self.assertTrue((SKILL_ROOT / "scripts").is_dir())
         for link in re.findall(r"\]\(([^)]+\.md)\)", self.skill):
             self.assertTrue((SKILL_ROOT / link).is_file(), link)
+        for link in re.findall(r"\]\(([^)]+\.md)\)", (ROOT / "README.md").read_text(encoding="utf-8")):
+            self.assertTrue((ROOT / link).is_file(), link)
+        for ref_file in (SKILL_ROOT / "references").glob("*.md"):
+            for link in re.findall(r"\]\(([^)]+\.md)\)", ref_file.read_text(encoding="utf-8")):
+                self.assertTrue((ref_file.parent / link).is_file(), f"{ref_file.name}: {link}")
 
     def test_portable_core_has_no_vendor_or_branch_assumptions(self):
         # Scan SKILL.md and top-level references/*.md, excluding references/hosts/.

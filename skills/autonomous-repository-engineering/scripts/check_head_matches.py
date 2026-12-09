@@ -66,8 +66,19 @@ def run(argv: list[str] | None = None) -> int:
             )
             return 2
         remote_name, remote_branch = args.remote.split("/", 1)
+        if not remote_name or not remote_branch or remote_name.startswith("-") or remote_branch.startswith("-"):
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "remote": args.remote,
+                        "error": "invalid --remote value; expected non-empty <remote>/<branch> without leading '-'",
+                    }
+                )
+            )
+            return 2
         fetch = subprocess.run(
-            ["git", "fetch", "--quiet", remote_name, remote_branch],
+            ["git", "fetch", "--quiet", "--", remote_name, remote_branch],
             cwd=str(repo_dir),
             capture_output=True,
             encoding="utf-8",
