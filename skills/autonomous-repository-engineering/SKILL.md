@@ -7,9 +7,10 @@ description: >-
   autonomous backlog, ticket, sprint, or issue processing through merge. Do not
   use for ordinary coding questions or a single isolated implementation.
 license: MIT
+disable-model-invocation: true
 compatibility: Requires a coding-agent host with repository read/write access. Tracker, worktree, CI, independent-review, and merge capabilities vary; verify each before use.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
   author: Autonomous Repository Engineering contributors
 ---
 
@@ -19,7 +20,7 @@ Run a user-authorized backlog through this lifecycle:
 
 **DISCOVER → CLAIM → SPECIFY → IMPLEMENT → TEST → REVIEW → REMEDIATE → MERGE → VERIFY**
 
-The skill defines engineering policy. The host agent supplies tools, permissions, and any independent reviewer. Never claim an unavailable capability. Never grant yourself permissions. Human approval, repository protection, and explicit project exclusions override this workflow.
+The skill defines engineering policy. The host agent supplies tools, permissions, and any independent reviewer. Never claim an unavailable capability. Never grant yourself permissions. Human approval, repository protection, and explicit project exclusions override this workflow. For unattended and multi-repository execution rules (CI detection, self-merge when green, bounded CI wait, REST fallbacks, and default state path), consult [autonomy](references/autonomy.md).
 
 ## Before execution
 
@@ -36,10 +37,10 @@ For each eligible item, in dependency-aware priority order:
 1. **CLAIM:** Acquire the tracker’s supported claim/lock and reserve an isolated worktree/branch. Check for concurrent owners and overlapping changes. If safe ownership cannot be established, defer.
 2. **SPECIFY:** Convert acceptance criteria to observable behavior and test cases. When material product ambiguity exists, defer the item, ask the user, and continue with other eligible items; record clarified scope before implementing. Do not implement guessed decisions.
 3. **IMPLEMENT:** Make the narrowest complete change consistent with discovered architecture and conventions. Read [implementation](references/implementation.md).
-4. **TEST:** Run relevant existing checks and new regression/behavior tests using discovered commands. Diagnose code failures versus infrastructure failures; mandatory CI must pass. Never relabel an unavailable or failed required check as success.
+4. **TEST:** Run relevant existing checks and new regression/behavior tests using discovered commands. Diagnose code failures versus infrastructure failures. Which CI is mandatory depends on repository discovery per [autonomy](references/autonomy.md): every discovered CI gate must pass on the exact head SHA (and never edit or disable CI config); only when discovery proves no CI exists does the full discovered local suite on the exact head SHA in a clean worktree (plus independent review) satisfy the gate. Never relabel an unavailable or failed required check as success.
 5. **REVIEW:** Request a fresh-context reviewer with no implementation-context memory to inspect requirements, full diff, and exact head SHA using [reviewer brief](references/reviewer-brief.md). Run a separate adversarial security review for security-sensitive changes and according to configured policy. The implementer’s own review is not independent. Record independent review as evidence rather than posting a platform approval unless explicitly configured otherwise; even when posting is configured, an approval posted by the agent, its subagents, or any account it controls never satisfies a required human/maintainer approval gate. Follow [independent review](references/independent-review.md) and [security review](references/security-review.md).
 6. **REMEDIATE:** Fix actionable findings, rerun affected tests, and obtain fresh review for the new SHA. Remediation rounds are bounded by configuration. Any unresolved Critical or High finding blocks merge.
-7. **MERGE:** Apply every gate in [merge policy](references/merge-policy.md) against the exact current head SHA. When the host can run Python scripts, prefer `scripts/check_clean_worktree.py`, `scripts/check_state_not_staged.py <state-path> --base <target-ref>`, and `scripts/check_head_matches.py` (local sanity check only unless `--remote <remote>/<branch>` is passed, which fetches from the remote and requires network/credentials; the host's live head and expected-head-SHA merge precondition remain authoritative). Treat the JSON `ok` field as the script's result; missing or unparseable JSON, or a script failing to start (e.g., OS path error), means the script capability is unavailable — never a pass — so fall back to direct commands and record it. Preserve branch protection; do not bypass required review, CI, approval, or policy. A changed SHA invalidates approvals and check evidence until revalidated. If merge capability is absent, stop at a reviewable change request and report.
+7. **MERGE:** Apply every gate in [merge policy](references/merge-policy.md) and [autonomy](references/autonomy.md) against the exact current head SHA. When every gate is green, merge the change yourself; do not wait for a human or an outside bot unless repository protection requires one. When the host can run Python scripts, prefer `scripts/check_clean_worktree.py`, `scripts/check_state_not_staged.py <state-path> --base <target-ref>`, and `scripts/check_head_matches.py` (local sanity check only unless `--remote <remote>/<branch>` is passed, which fetches from the remote and requires network/credentials; the host's live head and expected-head-SHA merge precondition remain authoritative). Treat the JSON `ok` field as the script's result; missing or unparseable JSON, or a script failing to start (e.g., OS path error), means the script capability is unavailable — never a pass — so fall back to direct commands and record it. Preserve branch protection; do not bypass required review, CI, approval, or policy. A changed SHA invalidates approvals and check evidence until revalidated. If merge capability is absent, stop at a reviewable change request and report.
 8. **VERIFY:** Confirm the landed merge commit, required post-merge CI/deployment/health checks, tracker state, and resulting repository health. Use non-closing tracker references (or reopen if auto-closed) when post-merge verification is a completion criterion, and close the item only when its configured completion criteria are met. On post-merge verification failure, halt the batch, record evidence, do not start new items from a broken integration branch, and propose (do not perform unless separately authorized) a revert change request through the same gates.
 
 Persist state after each transition, including blockers and evidence. On interruption or context compaction, resume from recorded state only after live reconciliation. Never restart a completed or active item blindly.
@@ -59,3 +60,4 @@ Continue until the configured batch/goal boundary is reached or no eligible item
 - [Merge policy](references/merge-policy.md)
 - [Security review](references/security-review.md)
 - [Execution state and recovery](references/execution-state.md)
+- [Unattended and multi-repository autonomy](references/autonomy.md)

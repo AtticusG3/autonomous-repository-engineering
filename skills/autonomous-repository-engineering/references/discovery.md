@@ -6,4 +6,4 @@ Identify the code host and issue tracker from repository links, host integration
 
 Probe capabilities without making writes: repository read/write, branch/worktree creation, command execution and sandbox, tracker claim, CI status/details, independent fresh review, security review, change request (PR/MR) creation, merge policy/protection visibility, merge, and post-merge checks. Mark each available, unavailable, or uncertain with evidence. If independent review or another required gate is unavailable, do not silently substitute.
 
-Populate the mandatory fields in `templates/project-config.md`. Do not infer branch, issue labels, priority scale, test commands, merge strategy, exclusions, or CI requirements from convention alone when evidence is ambiguous.
+Populate the mandatory fields in `templates/project-config.md`, including CI-gate discovery evidence per [autonomy](autonomy.md). Do not infer branch, issue labels, priority scale, test commands, merge strategy, exclusions, or CI requirements from convention alone when evidence is ambiguous.
